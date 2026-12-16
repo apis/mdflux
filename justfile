@@ -118,3 +118,36 @@ demo: build
     @echo "Converting demo.md to PDF..."
     @./bin/mdflux{{exe_suffix}} -i docs/demo.md -o docs/demo.pdf -f pdf
     @echo "Demo updated: docs/demo.html, docs/demo.pdf"
+
+# Chrome for Testing version used by chrome-test (see https://googlechromelabs.github.io/chrome-for-testing/)
+chrome_version := "159.0.8154.107"
+chrome_dir := ".chrome"
+chrome_test_out := "bin/chrome-test"
+
+# Download pinned Chrome for Testing into .chrome/<version>/
+fetch-chrome:
+    @go build -o bin/chrome-fetch{{exe_suffix}} ./tools/chrome-fetch
+    @{{ if os() == "windows" { ".\\bin\\chrome-fetch" } else { "./bin/chrome-fetch" } }}{{exe_suffix}} {{chrome_version}} {{chrome_dir}}
+
+# Convert docs/demo.md and test/*.md to HTML and PDF using the pinned Chrome for Testing
+[unix]
+chrome-test: build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    go build -o bin/chrome-fetch ./tools/chrome-fetch
+    chrome="$(./bin/chrome-fetch {{chrome_version}} {{chrome_dir}})"
+    echo "Using $("$chrome" --version)"
+    export MDFLUX_PDF_CHROME_MODE=manual MDFLUX_PDF_CHROME_PATH="$chrome"
+    mkdir -p {{chrome_test_out}}
+    for f in docs/demo.md test/*.md; do
+        name="$(basename "$f" .md)"
+        echo "Converting $f..."
+        ./bin/mdflux -l warn -i "$f" -o "{{chrome_test_out}}/$name.html" -f html
+        ./bin/mdflux -l warn -i "$f" -o "{{chrome_test_out}}/$name.pdf" -f pdf
+    done
+    echo "Output: {{chrome_test_out}}/"
+
+[windows]
+chrome-test: build
+    @go build -o bin/chrome-fetch.exe ./tools/chrome-fetch
+    @$chrome = (.\bin\chrome-fetch.exe {{chrome_version}} {{chrome_dir}}); if ($LASTEXITCODE -ne 0) { exit 1 }; $env:MDFLUX_PDF_CHROME_MODE = 'manual'; $env:MDFLUX_PDF_CHROME_PATH = $chrome; New-Item -ItemType Directory -Force -Path {{chrome_test_out}} | Out-Null; Get-ChildItem docs/demo.md, test/*.md | ForEach-Object { Write-Host "Converting $($_.FullName)..."; .\bin\mdflux.exe -l warn -i $_.FullName -o "{{chrome_test_out}}/$($_.BaseName).html" -f html; if ($LASTEXITCODE -ne 0) { exit 1 }; .\bin\mdflux.exe -l warn -i $_.FullName -o "{{chrome_test_out}}/$($_.BaseName).pdf" -f pdf; if ($LASTEXITCODE -ne 0) { exit 1 } }; Write-Host "Output: {{chrome_test_out}}/"

@@ -101,6 +101,7 @@ func LoadAndParse() (*Config, error) {
 	viper.SetDefault("pdf.margin_left", defaultPDFMargin)
 	viper.SetDefault("pdf.margin_right", defaultPDFMargin)
 	viper.SetDefault("pdf.chrome.mode", defaultPDFChromeMode)
+	viper.SetDefault("pdf.chrome.path", "")
 
 	viper.SetDefault("extensions.table", true)
 	viper.SetDefault("extensions.strikethrough", true)

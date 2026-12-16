@@ -20,3 +20,5 @@
 - `just fetch-katex` - Build katex-embed tool and generate KaTeX CSS with embedded fonts
 - `just fetch-assets` - Fetch all external assets (mermaid + katex)
 - `just rebuild` - Full rebuild: clean, fetch all assets, and build
+- `just fetch-chrome` - Download the pinned Chrome for Testing (`chrome_version`) into `.chrome/`
+- `just chrome-test` - Convert `docs/demo.md` and `test/*.md` to HTML and PDF using the pinned Chrome (output in `bin/chrome-test/`)

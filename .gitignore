@@ -32,3 +32,6 @@ Thumbs.db
 
 # Downloaded assets (fetched via just fetch-mermaid)
 web/assets/
+
+# Chrome for Testing downloads (fetched via just fetch-chrome)
+/.chrome/

@@ -12,7 +12,6 @@ import (
 
 	"mdflux/web"
 
-	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/rs/zerolog/log"
 )
@@ -103,7 +102,7 @@ func (r *Renderer) init() error {
 
 	// Navigate to the mermaid HTML file to load mermaid.js
 	fileURL := "file://" + r.htmlPath
-	if err := chromedp.Run(ctx, chromedp.Navigate(fileURL), chromedp.WaitReady("body")); err != nil {
+	if err := chromedp.Do(ctx, chromedp.Navigate(fileURL), chromedp.WaitReady("body")); err != nil {
 		allocCancel()
 		cancel()
 		if removeErr := os.RemoveAll(tempDir); removeErr != nil {
@@ -150,12 +149,8 @@ func (r *Renderer) Render(code string) ([]byte, error) {
 	}
 	renderScript := jsBuf.String()
 
-	var result map[string]interface{}
-
-	err = chromedp.Run(r.ctx,
-		chromedp.Evaluate(renderScript, &result, func(p *runtime.EvaluateParams) *runtime.EvaluateParams {
-			return p.WithAwaitPromise(true)
-		}),
+	result, err := chromedp.Run(r.ctx,
+		chromedp.Evaluate[map[string]any](renderScript, chromedp.EvalAwaitPromise),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("chromedp render failed: %w", err)

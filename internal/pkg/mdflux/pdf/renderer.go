@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
 )
 
@@ -57,8 +56,8 @@ func RenderHTMLToPDF(htmlFilePath, pdfFilePath string, opts Options) error {
 	ctx, ctxCancel := chromedp.NewContext(allocCtx)
 	defer ctxCancel()
 
-	var buf []byte
-	if err := chromedp.Run(ctx, printToPDFTasks(htmlFilePath, &buf, opts)); err != nil {
+	buf, err := chromedp.Run(ctx, printToPDFAction(htmlFilePath, opts))
+	if err != nil {
 		return fmt.Errorf("chromedp.Run() failed: %w", err)
 	}
 
@@ -69,7 +68,7 @@ func RenderHTMLToPDF(htmlFilePath, pdfFilePath string, opts Options) error {
 	return nil
 }
 
-func printToPDFTasks(htmlPath string, buffer *[]byte, opts Options) chromedp.Tasks {
+func printToPDFAction(htmlPath string, opts Options) chromedp.Action[[]byte] {
 	fileURL := "file://" + htmlPath
 
 	paperWidth, paperHeight := getPaperSize(opts.PageSize)
@@ -82,26 +81,19 @@ func printToPDFTasks(htmlPath string, buffer *[]byte, opts Options) chromedp.Tas
 		scale = 0.8
 	}
 
-	return chromedp.Tasks{
-		chromedp.Navigate(fileURL),
-		chromedp.ActionFunc(func(ctx context.Context) error {
-			pdfConfig := page.PrintToPDF().
-				WithPrintBackground(true).
-				WithScale(scale).
-				WithPaperWidth(paperWidth).
-				WithPaperHeight(paperHeight).
-				WithMarginTop(opts.MarginTop).
-				WithMarginBottom(opts.MarginBottom).
-				WithMarginLeft(opts.MarginLeft).
-				WithMarginRight(opts.MarginRight)
+	navigate := chromedp.Navigate(fileURL)
+	printToPDF := chromedp.PrintToPDF(
+		chromedp.PDFPrintBackground(),
+		chromedp.PDFScale(scale),
+		chromedp.PDFPaper(chromedp.PaperSize{Width: paperWidth, Height: paperHeight}),
+		chromedp.PDFMargins(opts.MarginTop, opts.MarginRight, opts.MarginBottom, opts.MarginLeft),
+	)
 
-			pdfBuffer, _, err := pdfConfig.Do(ctx)
-			if err != nil {
-				return err
-			}
-			*buffer = pdfBuffer
-			return nil
-		}),
+	return func(ctx context.Context, t *chromedp.Target) ([]byte, error) {
+		if _, err := navigate(ctx, t); err != nil {
+			return nil, err
+		}
+		return printToPDF(ctx, t)
 	}
 }
 

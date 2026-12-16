@@ -1,5 +1,6 @@
 # Set shell for Windows compatibility
-set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
+[windows]
+set shell := ["powershell.exe", "-NoLogo", "-Command"]
 
 # Platform-specific executable suffix
 exe_suffix := if os() == "windows" { ".exe" } else { "" }
@@ -66,7 +67,7 @@ fmt:
     @echo "Format complete"
 
 # Mermaid.js version to download
-mermaid_version := "11.14.0"
+mermaid_version := "12.4.1"
 mermaid_url := "https://cdn.jsdelivr.net/npm/mermaid@" + mermaid_version + "/dist/mermaid.min.js"
 mermaid_dest := "web/assets/mermaid.min.js"
 
@@ -86,7 +87,7 @@ fetch-mermaid:
     @echo "Downloaded to {{mermaid_dest}}"
 
 # KaTeX version to download
-katex_version := "0.16.45"
+katex_version := "0.19.1"
 katex_dest := "web/assets/katex.min.css"
 
 # Fetch KaTeX CSS with embedded fonts (fully offline)
